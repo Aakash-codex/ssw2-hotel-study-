@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSW Level 2 Hotel Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A study site for Japan's Specified Skilled Worker Level 2 accommodation exam. Six chapters explained in easy Japanese with furigana, key points, chapter vocabulary and a 20-question quiz per chapter with instant feedback and saved scores. Indigo header, light and dark modes.">
+<meta name="description" content="Study site for the SSW Level 2 Accommodation (宿泊) exam: easy-Japanese chapter explanations with furigana, vocabulary and 20-question quizzes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=JSON.parse(localStorage.getItem('ssw2_theme'));if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="index.html"><ruby>特定技能<rt>とくていぎのう</rt></ruby>2<ruby>号<rt>ごう</rt></ruby> <ruby>宿泊<rt>しゅくはく</rt></ruby><small>SSW Level 2 · Accommodation</small></a>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html" aria-current="page"><ruby>学習<rt>がくしゅう</rt></ruby></a>
+      <a href="vocabulary.html"><ruby>用語集<rt>ようごしゅう</rt></ruby></a>
+    </nav>
+    <div class="toggles">
+      <button type="button" class="tgl" id="furiBtn" aria-pressed="true">ふりがな ON</button>
+      <button type="button" class="tgl" id="themeBtn">☾ ダーク</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tabs-wrap">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Chapters"></div>
+  </div>
+  <article class="col" id="chapter" aria-live="polite"></article>
+  <footer class="col foot">
+    <ruby>出典<rt>しゅってん</rt></ruby>：<ruby>特定技能<rt>とくていぎのう</rt></ruby>2<ruby>号評価試験<rt>ごうひょうかしけん</rt></ruby>（<ruby>宿泊分野<rt>しゅくはくぶんや</rt></ruby>）<ruby>学習用<rt>がくしゅうよう</rt></ruby>テキスト／<ruby>用語集<rt>ようごしゅう</rt></ruby>（<ruby>全国旅館<rt>ぜんこくりょかん</rt></ruby>ホテル<ruby>生活衛生同業組合連合会<rt>せいかつえいせいどうぎょうくみあいれんごうかい</rt></ruby>）。このサイトは<ruby>勉強<rt>べんきょう</rt></ruby>のためのまとめです。
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var D = SSW_DATA, CH = D.chapters;
+  var tabsEl = document.getElementById('tabs');
+  var chEl = document.getElementById('chapter');
+  var KEYS = ['A', 'B', 'C', 'D'];
+
+  function answers(id) { var a = SSW.get('quiz_' + id, null); return (a && a.length === 20) ? a : new Array(20).fill(null); }
+  function scoreOf(c, a) { var s = 0; a.forEach(function (x, i) { if (x === c.quiz[i].a) s++; }); return s; }
+  function answeredOf(a) { return a.filter(function (x) { return x !== null; }).length; }
+
+  function renderTabs(cur) {
+    tabsEl.innerHTML = CH.map(function (c) {
+      var best = SSW.get('best_' + c.id, null);
+      return '<button type="button" class="tab" role="tab" data-id="' + c.id + '" aria-selected="' + (c.id === cur) + '">' +
+        '<span class="n">CHAPTER ' + c.num + '</span><span class="t">' + c.title + '</span>' +
+        '<span class="sc">' + (best === null ? 'Quiz —' : 'Best ' + best + ' / 20') + '</span></button>';
+    }).join('');
+    var sel = tabsEl.querySelector('[aria-selected="true"]');
+    if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function qHTML(c, i, sel) {
+    var q = c.quiz[i];
+    var done = sel !== null;
+    var opts = q.o.map(function (o, j) {
+      var cls = 'opt';
+      if (done) { if (j === q.a) cls += ' right'; else if (j === sel) cls += ' wrong'; else cls += ' dim'; }
+      return '<button type="button" class="' + cls + '" data-q="' + i + '" data-o="' + j + '"' + (done ? ' disabled' : '') + '>' +
+        '<span class="k">' + KEYS[j] + '</span><span class="ot">' + o + '</span></button>';
+    }).join('');
+    var ex = '';
+    if (done) {
+      ex = sel === q.a
+        ? '<div class="expl ok"><strong><ruby>正解<rt>せいかい</rt></ruby>！</strong>' + q.e + '</div>'
+        : '<div class="expl ng"><strong><ruby>不正解<rt>ふせいかい</rt></ruby></strong><ruby>正<rt>ただ</rt></ruby>しい<ruby>答<rt>こた</rt></ruby>え：' + KEYS[q.a] + '。' + q.e + '</div>';
+    }
+    return '<div class="q" id="' + c.id + '-q' + (i + 1) + '"><div class="q-head"><span class="q-no">Q' + (i + 1) + '</span><p class="q-text">' + q.q + '</p></div>' +
+      '<div class="opts">' + opts + '</div>' + ex + '</div>';
+  }
+
+  function scoreHTML(c, a) {
+    var s = scoreOf(c, a), n = answeredOf(a);
+    return '<span class="score">Score: <b>' + s + '</b> / 20</span>' +
+      '<span class="meter" aria-hidden="true"><i style="width:' + (n / 20 * 100) + '%"></i></span>' +
+      '<span class="count">' + n + ' / 20 <ruby>回答<rt>かいとう</rt></ruby></span>' +
+      '<button type="button" class="btn" data-reset="1">リセット</button>';
+  }
+
+  function resultHTML(c, a) {
+    if (answeredOf(a) < 20) return '';
+    var s = scoreOf(c, a);
+    var msg = s >= 18 ? 'すばらしい！この<ruby>章<rt>しょう</rt></ruby>はほぼ<ruby>完璧<rt>かんぺき</rt></ruby>です。' : s >= 14 ? 'よくできました。まちがえた<ruby>問題<rt>もんだい</rt></ruby>の<ruby>説明<rt>せつめい</rt></ruby>をもう<ruby>一度<rt>いちど</rt></ruby><ruby>読<rt>よ</rt></ruby>みましょう。' : '<ruby>上<rt>うえ</rt></ruby>の「やさしい<ruby>説明<rt>せつめい</rt></ruby>」を<ruby>読<rt>よ</rt></ruby>んでから、もう<ruby>一度<rt>いちど</rt></ruby>やってみましょう。';
+    return '<div class="result"><strong><ruby>結果<rt>けっか</rt></ruby>：' + s + ' / 20</strong><br>' + msg + '</div>';
+  }
+
+  function render(id) {
+    var c = CH.find(function (x) { return x.id === id; }) || CH[0];
+    var a = answers(c.id);
+    renderTabs(c.id);
+    var h = '';
+    h += '<header class="ch-hero"><div class="ch-num">' + c.num + '</div><h1 class="ch-title">' + c.title + '</h1><p class="ch-en">' + c.en + '</p></header>';
+    h += '<p class="intro">' + c.intro + '</p>';
+    h += '<section class="key" aria-labelledby="key-' + c.id + '"><h2 id="key-' + c.id + '"><ruby>重要<rt>じゅうよう</rt></ruby>ポイント</h2><ol>' +
+      c.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ol></section>';
+    h += '<h2 class="sec">やさしい<ruby>説明<rt>せつめい</rt></ruby><span class="en">Easy Japanese</span></h2>';
+    h += c.sections.map(function (s) {
+      return '<section class="ex"><h3>' + s.h + '</h3><ul>' + s.items.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul></section>';
+    }).join('');
+    h += '<h2 class="sec">この<ruby>章<rt>しょう</rt></ruby>の<ruby>言葉<rt>ことば</rt></ruby><span class="en">Chapter vocabulary</span></h2><div class="vgrid" id="vgrid">' +
+      c.vocab.map(function (v) {
+        return '<div class="vcard"><span class="jp">' + v.jp + '</span>' + SSW.learnBtnHTML(v.tp) + '<span class="en">' + v.en + '</span></div>';
+      }).join('') + '</div>';
+    h += '<h2 class="sec" id="quiz"><ruby>確認<rt>かくにん</rt></ruby>クイズ（20<ruby>問<rt>もん</rt></ruby>）<span class="en">Chapter quiz</span></h2>';
+    h += '<div class="scorebar" id="scorebar">' + scoreHTML(c, a) + '</div>';
+    h += '<div id="qlist">' + c.quiz.map(function (q, i) { return qHTML(c, i, a[i]); }).join('') + '</div>';
+    h += '<div id="result">' + resultHTML(c, a) + '</div>';
+    chEl.innerHTML = h;
+    chEl.setAttribute('data-id', c.id);
+    document.title = 'Chapter ' + c.num + ' · SSW Level 2 Hotel Study';
+  }
+
+  function current() { return chEl.getAttribute('data-id'); }
+
+  chEl.addEventListener('click', function (ev) {
+    var o = ev.target.closest('.opt');
+    var c = CH.find(function (x) { return x.id === current(); });
+    if (o && !o.disabled) {
+      var qi = +o.getAttribute('data-q'), oi = +o.getAttribute('data-o');
+      var a = answers(c.id);
+      if (a[qi] !== null) return;
+      a[qi] = oi;
+      SSW.set('quiz_' + c.id, a);
+      var wrap = document.getElementById(c.id + '-q' + (qi + 1));
+      var tmp = document.createElement('div'); tmp.innerHTML = qHTML(c, qi, oi);
+      wrap.replaceWith(tmp.firstChild);
+      document.getElementById('scorebar').innerHTML = scoreHTML(c, a);
+      if (answeredOf(a) === 20) {
+        var s = scoreOf(c, a), best = SSW.get('best_' + c.id, null);
+        if (best === null || s > best) SSW.set('best_' + c.id, s);
+        renderTabs(c.id);
+      }
+      document.getElementById('result').innerHTML = resultHTML(c, a);
+      return;
+    }
+    if (ev.target.closest('[data-reset]')) {
+      SSW.del('quiz_' + c.id);
+      render(c.id);
+      var qz = document.getElementById('quiz'); if (qz) qz.scrollIntoView({ block: 'start' });
+    }
+  });
+  SSW.bindLearn(chEl);
+
+  tabsEl.addEventListener('click', function (ev) {
+    var t = ev.target.closest('.tab'); if (!t) return;
+    var id = t.getAttribute('data-id');
+    if (location.hash !== '#' + id) location.hash = id; else render(id);
+    window.scrollTo(0, 0);
+  });
+  tabsEl.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+    var i = CH.findIndex(function (x) { return x.id === current(); });
+    i = (i + (ev.key === 'ArrowRight' ? 1 : CH.length - 1)) % CH.length;
+    location.hash = CH[i].id;
+    setTimeout(function () { var s = tabsEl.querySelector('[aria-selected="true"]'); if (s) s.focus(); }, 0);
+  });
+  window.addEventListener('hashchange', function () { render(location.hash.slice(1)); });
+
+  SSW.initHeader();
+  render(location.hash.slice(1) || SSW.get('lastCh', CH[0].id));
+  window.addEventListener('hashchange', function () { SSW.set('lastCh', current()); });
+})();
+</script>
+</body>
+</html>
